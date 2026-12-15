@@ -213,7 +213,7 @@ h2 { font-size: 22px; }
 .nudge { display: flex; gap: 4px; }
 
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.grid .wide { grid-column: span 2; }
+
 
 /* ---------------------------------------------------------------- help */
 
@@ -264,3 +264,18 @@ kbd {
   border-radius: 4px;
   padding: 0 4px;
 }
+
+/* ---------------------------------------------------------------- language */
+
+.brand { position: relative; }
+.langChip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 32px;
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.langChip:hover { background: rgba(255, 255, 255, 0.3); border-color: #fff; }

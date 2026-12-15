@@ -16,10 +16,10 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="scale" tabindex="0" aria-label="Hematocrit scale. Drag the 100 and 0 handles to the ends of the fluid column, then the reading cursor to the cell/plasma boundary."></canvas>
+  <canvas id="scale" tabindex="0" data-i18n-aria="canvasLabel"></canvas>
 
   <div id="panel" class="collapsed">
-    <button id="menuBtn" aria-label="Menu" aria-expanded="false">
+    <button id="menuBtn" data-i18n-aria="menu" aria-expanded="false">
       <span class="mark" aria-hidden="true"></span>
       <span class="burger" aria-hidden="true">☰</span>
     </button>
@@ -28,36 +28,37 @@
         <img src="assets/nklab-logo.png" alt="NkLab Laboratório Veterinário" width="720" height="283">
       </header>
       <div class="content">
-        <h2>Hematocrit scale</h2>
+        <h2 data-i18n="heading"></h2>
 
         <div class="readout">
-          <span class="label">Reading</span>
+          <span class="label" data-i18n="reading"></span>
           <span id="readout">--</span>
         </div>
 
         <div class="group">
-          <span class="label">Nudge</span>
+          <span class="label" data-i18n="nudge"></span>
           <div class="seg" id="selSeg" role="radiogroup">
             <button data-sel="a">100</button>
-            <button data-sel="c">Cursor</button>
+            <button data-sel="c" data-i18n="cursor"></button>
             <button data-sel="b">0</button>
           </div>
           <div class="nudge">
-            <button id="nudgeMinus" class="icon" aria-label="Nudge back">▲</button>
-            <button id="nudgePlus" class="icon" aria-label="Nudge forward">▼</button>
+            <button id="nudgeMinus" class="icon" data-i18n-aria="nudgeBack">▲</button>
+            <button id="nudgePlus" class="icon" data-i18n-aria="nudgeFwd">▼</button>
           </div>
         </div>
 
         <div class="grid">
-          <button id="rotateBtn">Horizontal</button>
-          <button id="sideBtn">Knobs left</button>
-          <button id="fineBtn" aria-pressed="false">Fine drag</button>
-          <button id="lockBtn" aria-pressed="false">Lock ends</button>
-          <button id="cursorBtn" aria-pressed="true">Cursor</button>
-          <button id="themeBtn">Dark</button>
-          <button id="fsBtn">Full screen</button>
-          <button id="resetBtn">Reset</button>
-          <button id="helpBtn" class="wide">How to use</button>
+          <button id="rotateBtn"></button>
+          <button id="sideBtn"></button>
+          <button id="fineBtn" aria-pressed="false" data-i18n="fine"></button>
+          <button id="lockBtn" aria-pressed="false" data-i18n="lock"></button>
+          <button id="cursorBtn" aria-pressed="true" data-i18n="cursor"></button>
+          <button id="themeBtn"></button>
+          <button id="fsBtn" data-i18n="fullscreen"></button>
+          <button id="resetBtn" data-i18n="reset"></button>
+          <button id="helpBtn" data-i18n="howto"></button>
+          <button class="langBtn" data-lang-switch data-i18n="otherLang"></button>
         </div>
       </div>
     </div>
@@ -67,28 +68,25 @@
     <div class="card" role="dialog" aria-labelledby="helpTitle">
       <header class="brand">
         <img src="assets/nklab-logo.png" alt="NkLab Laboratório Veterinário" width="720" height="283">
+        <button class="langChip" data-lang-switch data-i18n="otherLangShort"></button>
       </header>
       <div class="content">
-        <h1 id="helpTitle">Hematocrit scale</h1>
+        <h1 id="helpTitle" data-i18n="heading"></h1>
         <hr>
         <ol>
-          <li>Turn screen brightness up. Lay the centrifuged capillary tube flat on the screen, along the centre of the scale.</li>
-          <li>Drag the <b class="ka">100</b> handle to the <b>top of the plasma</b> (meniscus).</li>
-          <li>Drag the <b class="kb">0</b> handle to the <b>bottom of the red cell column</b> (top of the sealant, not the tube end).</li>
-          <li>Read the scale where the <b>red cells meet the buffy coat</b>, or drag the <b class="kc">cursor</b> there for an exact value.</li>
+          <li data-i18n="step1Html"></li>
+          <li data-i18n="step2Html"></li>
+          <li data-i18n="step3Html"></li>
+          <li data-i18n="step4Html"></li>
         </ol>
-        <p class="tips">
-          All handles sit in one side margin, so fingers stay clear of the tube; <b>Knobs left/right</b> moves them to the other side.
-          Two fingers can drag both ends at once.
-          <b>Fine drag</b> slows movement to ¼ speed; <b>Lock ends</b> stops the 100/0 handles moving while you place the tube.
-          Keyboard: <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> select 100/cursor/0, arrow keys nudge (<kbd>Shift</kbd> ×10).
-        </p>
-        <p class="warn">Screen reading aid only. Verify against your lab's validated method before reporting results.</p>
-        <button id="helpClose" class="primary">Got it</button>
+        <p class="tips" data-i18n="tipsHtml"></p>
+        <p class="warn" data-i18n="warn"></p>
+        <button id="helpClose" class="primary" data-i18n="gotIt"></button>
       </div>
     </div>
   </div>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

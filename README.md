@@ -29,6 +29,7 @@ screen size or how long the column is.
 - **Fine drag** (¼ speed) and per-pixel nudge buttons for precise placement.
 - **Lock ends** keeps the 100/0 handles fixed while placing the tube.
 - Vertical or horizontal layout, light or dark theme, full screen.
+- English and Portuguese; follows the browser language until switched.
 - Keeps the screen awake (Screen Wake Lock API, where supported).
 - Settings and handle positions are saved in the browser.
 - Keyboard: `1`/`2`/`3` select 100/cursor/0, arrow keys nudge (`Shift` ×10).

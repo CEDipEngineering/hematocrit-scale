@@ -25,6 +25,7 @@ const FONT = '"Source Sans 3", "Source Sans Pro", system-ui, sans-serif';
 const DEFAULTS = {
   orient: 'v', a: 0.15, b: 0.85, c: 0.5,
   theme: 'light', cursor: true, fine: false, lock: false, seenHelp: false,
+  lang: null,   // null = follow the browser; 'en' or 'pt' once chosen
   side: 'end', // which margin holds the knobs: 'end' = right/bottom, 'start' = left/top
 };
 
@@ -163,7 +164,7 @@ function draw() {
     drawHandle('c', '', colors.c, kq);
     const pc = pos('c');
     const v = pctAt(pc);
-    const txt = Number.isFinite(v) ? v.toFixed(1) + ' %' : '--';
+    const txt = fmtPct(v);
     ctx.font = `700 16px ${FONT}`;
     const tw = ctx.measureText(txt).width + 16, th = 24;
     const gap = KNOB_R + 10;
@@ -257,9 +258,15 @@ function roundRect(x, y, w, h, r) {
   ctx.closePath();
 }
 
+/** "40.0 %" or "40,0 %" depending on language. */
+function fmtPct(v) {
+  if (!Number.isFinite(v)) return '--';
+  return v.toFixed(1).replace('.', t('decimal')) + ' %';
+}
+
 function updateReadout() {
   const v = S.cursor ? pctAt(pos('c')) : NaN;
-  $('readout').textContent = Number.isFinite(v) ? v.toFixed(1) + ' %' : '--';
+  $('readout').textContent = fmtPct(v);
 }
 
 let frame = 0;
@@ -393,6 +400,32 @@ function syncSel() {
   });
 }
 
+// ---------------------------------------------------------------- language
+
+/** Current language: the saved choice, else the browser's. */
+const lang = () => (S.lang in STRINGS ? S.lang : browserLang());
+const t = (key) => STRINGS[lang()][key] ?? STRINGS.en[key];
+
+function applyLang() {
+  document.documentElement.lang = lang() === 'pt' ? 'pt-BR' : 'en';
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (key.endsWith('Html')) el.innerHTML = t(key);
+    else el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  });
+}
+
+document.querySelectorAll('[data-lang-switch]').forEach((b) => b.addEventListener('click', () => {
+  S.lang = lang() === 'pt' ? 'en' : 'pt';
+  save();
+  syncUI();
+}));
+window.addEventListener('languagechange', () => { if (!S.lang) syncUI(); });
+
 function syncUI() {
   const root = document.documentElement;
   root.dataset.theme = S.theme;
@@ -400,11 +433,13 @@ function syncUI() {
   root.dataset.side = S.side;
   document.querySelector('meta[name="theme-color"]').content = S.theme === 'dark' ? '#0b1517' : '#09757a';
   readColors();
-  $('themeBtn').textContent = S.theme === 'dark' ? 'Light' : 'Dark';
-  $('rotateBtn').textContent = vertical() ? 'Horizontal' : 'Vertical';
-  $('sideBtn').textContent = vertical()
-    ? (S.side === 'start' ? 'Knobs right' : 'Knobs left')
-    : (S.side === 'start' ? 'Knobs bottom' : 'Knobs top');
+  applyLang();
+  updateReadout();
+  $('themeBtn').textContent = t(S.theme === 'dark' ? 'light' : 'dark');
+  $('rotateBtn').textContent = t(vertical() ? 'horizontal' : 'vertical');
+  $('sideBtn').textContent = t(vertical()
+    ? (S.side === 'start' ? 'knobsRight' : 'knobsLeft')
+    : (S.side === 'start' ? 'knobsBottom' : 'knobsTop'));
   $('fineBtn').setAttribute('aria-pressed', String(S.fine));
   $('lockBtn').setAttribute('aria-pressed', String(S.lock));
   $('cursorBtn').setAttribute('aria-pressed', String(S.cursor));
@@ -430,7 +465,7 @@ $('fineBtn').addEventListener('click', () => toggle('fine'));
 $('lockBtn').addEventListener('click', () => toggle('lock'));
 $('cursorBtn').addEventListener('click', () => toggle('cursor'));
 $('resetBtn').addEventListener('click', () => {
-  S = { ...DEFAULTS, orient: S.orient, theme: S.theme, side: S.side, seenHelp: true };
+  S = { ...DEFAULTS, orient: S.orient, theme: S.theme, side: S.side, lang: S.lang, seenHelp: true };
   sel = 'c';
   save();
   syncUI();
@@ -448,7 +483,7 @@ $('fsBtn').addEventListener('click', () => {
 const fsSupported = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
 if (!fsSupported) $('fsBtn').disabled = true;
 
-function openHelp() { $('help').hidden = false; $('helpClose').focus(); }
+function openHelp() { $('help').hidden = false; $('helpClose').focus({ preventScroll: true }); }
 function closeHelp() {
   $('help').hidden = true;
   S.seenHelp = true;
