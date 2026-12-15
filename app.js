@@ -15,15 +15,17 @@
 const STORAGE_KEY = 'hct-scale-v1';
 const GUTTER = 60;          // CSS px margin on each side that holds the knobs
 const BAND = 170;           // max width of the ruler band, centred on screen
-const KNOB_Q = 26;          // knob centre, measured from the screen edge
+const KNOB_Q = 30;          // knob centre, measured from the screen edge
 const KNOB_R = 20;          // knob radius
 const HIT_TOUCH = 34;       // grab tolerance for fingers / pens
 const HIT_MOUSE = 14;       // grab tolerance for a mouse
 const FINE_FACTOR = 0.25;   // drag speed in fine mode
+const FONT = '"Source Sans 3", "Source Sans Pro", system-ui, sans-serif';
 
 const DEFAULTS = {
   orient: 'v', a: 0.15, b: 0.85, c: 0.5,
   theme: 'light', cursor: true, fine: false, lock: false, seenHelp: false,
+  side: 'end', // which margin holds the knobs: 'end' = right/bottom, 'start' = left/top
 };
 
 const cv = document.getElementById('scale');
@@ -53,6 +55,10 @@ const crossLen = () => (vertical() ? W : H);
 const pos = (k) => S[k] * axisLen();
 const axisOf = (e) => (vertical() ? e.clientY : e.clientX);
 const crossOf = (e) => (vertical() ? e.clientX : e.clientY);
+/** Cross position of the knob column. */
+const knobQ = () => (S.side === 'start' ? KNOB_Q : crossLen() - KNOB_Q);
+/** True if cross position q is inside the knob margin. */
+const inKnobMargin = (q) => (S.side === 'start' ? q < GUTTER : q > crossLen() - GUTTER);
 
 /** Percent at axis position p (px). */
 function pctAt(p) {
@@ -66,7 +72,10 @@ function pctAt(p) {
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
   const v = (n) => cs.getPropertyValue(n).trim();
-  colors = { bg: v('--bg'), fg: v('--fg'), a: v('--a'), b: v('--b'), c: v('--c') };
+  colors = {
+    bg: v('--bg'), fg: v('--fg'), a: v('--a'), b: v('--b'), c: v('--c'),
+    knobText: v('--knob-text'), shade: v('--shade'),
+  };
 }
 
 /** Line perpendicular to the axis at axis position p, from cross q0 to q1. */
@@ -91,11 +100,9 @@ function draw() {
   const step = (hi - lo) / 100;
 
   // Shade the area outside the column.
-  ctx.fillStyle = colors.fg;
-  ctx.globalAlpha = 0.07;
+  ctx.fillStyle = colors.shade;
   if (vertical()) { ctx.fillRect(0, 0, W, lo); ctx.fillRect(0, hi, W, L - hi); }
   else { ctx.fillRect(0, 0, lo, H); ctx.fillRect(hi, 0, L - hi, H); }
-  ctx.globalAlpha = 1;
 
   // Ticks, densest level first that still has room.
   if (step > 0) {
@@ -122,7 +129,7 @@ function draw() {
 
     // Numbers 0..100 on every tenth line, overlaid at both ends of the band
     // so the middle, where the tube lies, stays clear.
-    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.font = `700 14px ${FONT}`;
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = colors.bg;
@@ -147,33 +154,39 @@ function draw() {
     }
   }
 
-  // End handles: knobs live in the far gutter (right / bottom).
-  drawHandle('a', '100', colors.a, C - KNOB_Q);
-  drawHandle('b', '0', colors.b, C - KNOB_Q);
+  // All knobs share one margin, so one hand does all the dragging.
+  const kq = knobQ();
+  drawHandle('a', '100', colors.a, kq);
+  drawHandle('b', '0', colors.b, kq);
 
-  // Cursor: knob lives in the near gutter (left / top).
   if (S.cursor) {
-    drawHandle('c', '', colors.c, KNOB_Q);
+    drawHandle('c', '', colors.c, kq);
     const pc = pos('c');
     const v = pctAt(pc);
     const txt = Number.isFinite(v) ? v.toFixed(1) + ' %' : '--';
-    ctx.font = '700 15px system-ui, sans-serif';
-    const tw = ctx.measureText(txt).width + 12;
+    ctx.font = `700 16px ${FONT}`;
+    const tw = ctx.measureText(txt).width + 16, th = 24;
+    const gap = KNOB_R + 10;
     let x, y;
     if (vertical()) {
-      x = KNOB_Q + KNOB_R + 10;
-      y = pc - 26 < 0 ? pc + 6 : pc - 26;
+      x = S.side === 'start' ? kq + gap : kq - gap - tw;
+      y = pc - th - 6 < 0 ? pc + 6 : pc - th - 6;
     } else {
       x = pc + 6 + tw > W ? pc - 6 - tw : pc + 6;
-      y = KNOB_Q + KNOB_R + 10;
+      y = S.side === 'start' ? kq + gap : kq - gap - th;
     }
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.25)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 1;
     ctx.fillStyle = colors.c;
-    roundRect(x, y, tw, 20, 5);
+    roundRect(x, y, tw, th, th / 2);
     ctx.fill();
-    ctx.fillStyle = colors.bg;
-    ctx.textAlign = 'left';
+    ctx.restore();
+    ctx.fillStyle = colors.knobText;
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(txt, x + 6, y + 10.5);
+    ctx.fillText(txt, x + tw / 2, y + th / 2 + 1);
   }
 
   updateReadout();
@@ -188,22 +201,37 @@ function drawHandle(k, label, color, qKnob) {
   ctx.stroke();
 
   const [x, y] = xy(p, qKnob);
-  ctx.beginPath();
-  ctx.arc(x, y, KNOB_R, 0, Math.PI * 2);
+  const cursor = k === 'c';
+  // Ends are round; the cursor is a rounded square so it reads apart at a glance.
+  const knobPath = (r) => {
+    if (cursor) roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.4);
+    else { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
+  };
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.3)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
   ctx.fillStyle = color;
+  knobPath(KNOB_R);
   ctx.fill();
+  ctx.restore();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = colors.knobText;
+  knobPath(KNOB_R - 3);
+  ctx.globalAlpha = 0.5;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
   if (k === sel) {
     ctx.lineWidth = 3;
-    ctx.strokeStyle = colors.fg;
-    ctx.beginPath();
-    ctx.arc(x, y, KNOB_R + 4, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    knobPath(KNOB_R + 5);
     ctx.stroke();
   }
-  ctx.fillStyle = colors.bg;
-  ctx.font = '700 13px system-ui, sans-serif';
+  ctx.fillStyle = colors.knobText;
+  ctx.font = `700 14px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (label) ctx.fillText(label, x, y + 0.5);
+  if (label) ctx.fillText(label, x, y + 1);
   else {
     // Grip arrows for the cursor knob.
     ctx.beginPath();
@@ -267,8 +295,8 @@ cv.addEventListener('pointerdown', (e) => {
   }
   const tol = e.pointerType === 'mouse' ? HIT_MOUSE : HIT_TOUCH;
   if (!(best && bestD <= tol)) {
-    // Tapping the cursor gutter jumps the cursor there.
-    if (S.cursor && !busy.has('c') && q < GUTTER) {
+    // Tapping the knob margin away from any handle jumps the cursor there.
+    if (S.cursor && !busy.has('c') && inKnobMargin(q)) {
       best = 'c';
       S.c = clamp(p / axisLen(), 0, 1);
     } else {
@@ -366,11 +394,17 @@ function syncSel() {
 }
 
 function syncUI() {
-  document.documentElement.dataset.theme = S.theme;
-  document.querySelector('meta[name="theme-color"]').content = S.theme === 'dark' ? '#000000' : '#ffffff';
+  const root = document.documentElement;
+  root.dataset.theme = S.theme;
+  root.dataset.orient = S.orient;
+  root.dataset.side = S.side;
+  document.querySelector('meta[name="theme-color"]').content = S.theme === 'dark' ? '#0b1517' : '#09757a';
   readColors();
   $('themeBtn').textContent = S.theme === 'dark' ? 'Light' : 'Dark';
   $('rotateBtn').textContent = vertical() ? 'Horizontal' : 'Vertical';
+  $('sideBtn').textContent = vertical()
+    ? (S.side === 'start' ? 'Knobs right' : 'Knobs left')
+    : (S.side === 'start' ? 'Knobs bottom' : 'Knobs top');
   $('fineBtn').setAttribute('aria-pressed', String(S.fine));
   $('lockBtn').setAttribute('aria-pressed', String(S.lock));
   $('cursorBtn').setAttribute('aria-pressed', String(S.cursor));
@@ -391,11 +425,12 @@ document.querySelectorAll('#selSeg button').forEach((b) =>
   b.addEventListener('click', () => { sel = b.dataset.sel; syncSel(); requestDraw(); }));
 $('rotateBtn').addEventListener('click', () => { S.orient = vertical() ? 'h' : 'v'; save(); syncUI(); });
 $('themeBtn').addEventListener('click', () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; save(); syncUI(); });
+$('sideBtn').addEventListener('click', () => { S.side = S.side === 'start' ? 'end' : 'start'; save(); syncUI(); });
 $('fineBtn').addEventListener('click', () => toggle('fine'));
 $('lockBtn').addEventListener('click', () => toggle('lock'));
 $('cursorBtn').addEventListener('click', () => toggle('cursor'));
 $('resetBtn').addEventListener('click', () => {
-  S = { ...DEFAULTS, orient: S.orient, theme: S.theme, seenHelp: true };
+  S = { ...DEFAULTS, orient: S.orient, theme: S.theme, side: S.side, seenHelp: true };
   sel = 'c';
   save();
   syncUI();
@@ -444,4 +479,6 @@ document.addEventListener('pointerdown', requestWakeLock, { passive: true });
 window.addEventListener('resize', resize);
 syncUI();
 resize();
+// Redraw once the web font has loaded so canvas text uses it.
+document.fonts?.ready.then(requestDraw);
 if (!S.seenHelp) openHelp();

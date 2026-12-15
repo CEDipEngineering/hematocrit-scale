@@ -1,4 +1,7 @@
-# Hematocrit Scale
+# Hematocrit Scale · NkLab
+
+Prototype built for [NkLab Laboratório Veterinário](https://nklabvet.com.br/),
+whose logo, colors and fonts it uses with the owner's permission.
 
 A static web page that turns a phone, tablet or monitor into a reading scale for
 microhematocrit capillary tubes.
@@ -21,7 +24,8 @@ screen size or how long the column is.
 ### Features
 
 - Touch, pen and mouse support; two fingers can drag both ends at once.
-- Knobs sit in the side margins so fingers stay clear of the tube.
+- All knobs sit in one side margin so fingers stay clear of the tube;
+  **Knobs left/right** moves them to the other side (left-handed use).
 - **Fine drag** (¼ speed) and per-pixel nudge buttons for precise placement.
 - **Lock ends** keeps the 100/0 handles fixed while placing the tube.
 - Vertical or horizontal layout, light or dark theme, full screen.
