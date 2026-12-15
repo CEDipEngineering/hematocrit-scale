@@ -14,7 +14,8 @@
 
 const STORAGE_KEY = 'hct-scale-v1';
 const GUTTER = 60;          // CSS px margin on each side that holds the knobs
-const BAND = 170;           // max width of the ruler band, centred on screen
+const BAND_MIN = 170;       // ruler band width: at least this many CSS px,
+const BAND_FRAC = 0.8;      // growing to this fraction of the screen
 const KNOB_Q = 30;          // knob centre, measured from the screen edge
 const KNOB_R = 20;          // knob radius
 const HIT_TOUCH = 34;       // grab tolerance for fingers / pens
@@ -94,7 +95,8 @@ function draw() {
   ctx.fillRect(0, 0, W, H);
 
   const L = axisLen(), C = crossLen();
-  const band = Math.min(BAND, C - 2 * GUTTER);
+  // Centred band: 80 % of the screen, never under BAND_MIN, never into the knob margins.
+  const band = Math.min(Math.max(BAND_MIN, C * BAND_FRAC), C - 2 * GUTTER);
   const q0 = (C - band) / 2, q1 = q0 + band;
   const pa = pos('a'), pb = pos('b');
   const lo = Math.min(pa, pb), hi = Math.max(pa, pb);
